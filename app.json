@@ -26,13 +26,11 @@
     "plugins": [
       "expo-router",
       [
-        "expo-splash-screen",
+       
+         "expo-location",
         {
-          "backgroundColor": "#208AEF",
-          "android": {
-            "image": "./assets/images/splash-icon.png",
-            "imageWidth": 76
-          }
+          "locationAlwaysAndWhenInUsePermission":
+            "Allow Campus Navigator to use your location."
         }
       ]
     ],

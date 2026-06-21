@@ -1,0 +1,75 @@
+// Firebase Firestore Security Rules
+// Copy this to Firebase Console > Firestore Database > Rules
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper function to check if user is admin
+    // You can add admins to a custom claims or a separate collection
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.admin == true;
+    }
+
+    // Buildings collection - Students can read, only admins can write
+    match /buildings/{document=**} {
+      // Allow anyone to read buildings
+      allow read: if true;
+      
+      // Only authenticated admins can create
+      allow create: if isAdmin();
+      
+      // Only authenticated admins can update
+      allow update: if isAdmin();
+      
+      // Only authenticated admins can delete
+      allow delete: if isAdmin();
+    }
+
+    // Campus Boundary collection - Students can read, only admins can write
+    match /campusBoundary/{document=**} {
+      // Allow anyone to read campus boundary
+      allow read: if true;
+      
+      // Only authenticated admins can create
+      allow create: if isAdmin();
+      
+      // Only authenticated admins can update
+      allow update: if isAdmin();
+      
+      // Only authenticated admins can delete
+      allow delete: if isAdmin();
+    }
+
+    // Pedestrian Paths collection - Students can read, only admins can write
+    match /pedestrianPaths/{document=**} {
+      // Allow anyone to read paths
+      allow read: if true;
+      
+      // Only authenticated admins can create
+      allow create: if isAdmin();
+      
+      // Only authenticated admins can update
+      allow update: if isAdmin();
+      
+      // Only authenticated admins can delete
+      allow delete: if isAdmin();
+    }
+
+    // Admin access logs (optional - for tracking changes)
+    match /auditLogs/{document=**} {
+      // Only admins can read and write
+      allow read, write: if isAdmin();
+    }
+
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

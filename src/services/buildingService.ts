@@ -1,109 +1,35 @@
-import { db } from "./firebase";
+import { CAMPUS_BUILDINGS } from "../data/campusLocations";
 
 export interface Building {
-  id?: string;
+  id: number;
   name: string;
   description: string;
   latitude: number;
   longitude: number;
-  category: string;
-  imageUrl?: string;
-  createdAt?: any;
-  updatedAt?: any;
 }
 
-const BUILDINGS_COLLECTION = "buildings";
-
 /**
- * Get all buildings from Firestore
+ * Get all buildings from local data
  */
-export const getBuildings = async (): Promise<Building[]> => {
-  try {
-    const snapshot = await db
-      .collection(BUILDINGS_COLLECTION)
-      .orderBy("createdAt", "desc")
-      .get();
-
-    const buildings: Building[] = [];
-    snapshot.forEach((doc) => {
-      buildings.push({
-        id: doc.id,
-        ...doc.data(),
-      } as Building);
-    });
-
-    return buildings;
-  } catch (error) {
-    console.error("Error fetching buildings:", error);
-    throw error;
-  }
-};
+export async function getBuildings(): Promise<Building[]> {
+  return CAMPUS_BUILDINGS;
+}
 
 /**
  * Get a single building by ID
  */
-export const getBuildingById = async (id: string): Promise<Building | null> => {
-  try {
-    const doc = await db.collection(BUILDINGS_COLLECTION).doc(id).get();
-
-    if (doc.exists) {
-      return {
-        id: doc.id,
-        ...doc.data(),
-      } as Building;
-    }
-    return null;
-  } catch (error) {
-    console.error("Error fetching building:", error);
-    throw error;
-  }
-};
+export async function getBuilding(id: number): Promise<Building | null> {
+  return CAMPUS_BUILDINGS.find((b) => b.id === id) || null;
+}
 
 /**
- * Add a new building to Firestore
+ * Search buildings by name or description
  */
-export const addBuilding = async (
-  building: Omit<Building, "id" | "createdAt" | "updatedAt">
-): Promise<string> => {
-  try {
-    const docRef = await db.collection(BUILDINGS_COLLECTION).add({
-      ...building,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    });
-    return docRef.id;
-  } catch (error) {
-    console.error("Error adding building:", error);
-    throw error;
-  }
-};
-
-/**
- * Update an existing building
- */
-export const updateBuilding = async (
-  id: string,
-  updates: Partial<Building>
-): Promise<void> => {
-  try {
-    await db.collection(BUILDINGS_COLLECTION).doc(id).update({
-      ...updates,
-      updatedAt: new Date(),
-    });
-  } catch (error) {
-    console.error("Error updating building:", error);
-    throw error;
-  }
-};
-
-/**
- * Delete a building from Firestore
- */
-export const deleteBuilding = async (id: string): Promise<void> => {
-  try {
-    await db.collection(BUILDINGS_COLLECTION).doc(id).delete();
-  } catch (error) {
-    console.error("Error deleting building:", error);
-    throw error;
-  }
-};
+export async function searchBuildings(query: string): Promise<Building[]> {
+  const lowerQuery = query.toLowerCase();
+  return CAMPUS_BUILDINGS.filter(
+    (b) =>
+      b.name.toLowerCase().includes(lowerQuery) ||
+      b.description.toLowerCase().includes(lowerQuery)
+  );
+}

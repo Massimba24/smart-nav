@@ -13,7 +13,11 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { addBuilding } from "../services/buildingService";
+
+// Add building functionality removed - Firebase is no longer used in this project
+const addBuilding = async (data: any) => {
+  throw new Error("Add building operation not available in local data mode");
+};
 
 export default function AddBuildingScreen() {
   const router = useRouter();

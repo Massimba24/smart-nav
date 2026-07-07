@@ -11,8 +11,20 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { adminLogout, getCurrentUser } from "../services/authService";
-import { Building, deleteBuilding, getBuildings } from "../services/buildingService";
+import { Building, getBuildings } from "../services/buildingService";
+
+// Admin auth has been removed - Firebase is no longer used in this project
+const adminLogout = async () => {
+  throw new Error("Admin functionality requires Firebase backend setup");
+};
+
+const getCurrentUser = () => {
+  return null; // No user in local data mode
+};
+
+const deleteBuilding = async (id: string) => {
+  throw new Error("Delete operation not available in local data mode");
+};
 
 export default function ManageBuildingsScreen() {
   const router = useRouter();

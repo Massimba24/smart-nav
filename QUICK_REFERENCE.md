@@ -1,10 +1,10 @@
-# Quick Reference - Campus Navigator Firebase Backend
+# Quick Reference - Campus Navigator
 
 ## 🔗 Important Links
 
-- [Firebase Console](https://console.firebase.google.com)
-- [Firestore Documentation](https://firebase.google.com/docs/firestore)
-- [Authentication Guide](https://firebase.google.com/docs/auth)
+- [React Native Docs](https://reactnative.dev/)
+- [Expo Documentation](https://docs.expo.dev/)
+- [TypeScript Docs](https://www.typescriptlang.org/docs/)
 
 ---
 
@@ -12,8 +12,6 @@
 
 | File | Purpose |
 |------|---------|
-| `src/services/firebase.ts` | Firebase initialization |
-| `src/services/authService.ts` | Admin login/logout |
 | `src/services/buildingService.ts` | Building operations |
 | `src/services/boundaryService.ts` | Campus boundary |
 | `src/services/pathService.ts` | Pedestrian paths |
@@ -21,49 +19,25 @@
 | `src/admin/ManageBuildings.tsx` | Manage buildings |
 | `src/admin/AddBuilding.tsx` | Add building form |
 | `src/admin/EditBuilding.tsx` | Edit building form |
+| `src/data/campusLocations.ts` | Local campus data |
 
 ---
 
-## 🚀 Setup Steps (5 minutes)
+## 🚀 Quick Start (3 commands)
 
-### 1. Get Firebase Config
-```
-Firebase Console → Project Settings → Your apps → Copy config
-```
-
-### 2. Update Config
-```typescript
-// src/services/firebase.ts
-const firebaseConfig = {
-  apiKey: "YOUR_KEY",
-  authDomain: "YOUR_DOMAIN",
-  projectId: "YOUR_PROJECT",
-  // ... rest
-};
-```
-
-### 3. Install Firebase
+### 1. Install Dependencies
 ```bash
-npm install firebase
+npm install
 ```
 
-### 4. Create Firestore Collections
-- `buildings`
-- `campusBoundary`
-- `pedestrianPaths`
-
-### 5. Add Admin User
-```
-Firebase Console → Authentication → Add user
-Note the email/password
+### 2. Start App
+```bash
+npx expo start
 ```
 
-### 6. Apply Security Rules
-```
-Copy from FIREBASE_SECURITY_RULES.txt
-Paste into Firestore Rules
-Publish
-```
+### 3. View in Emulator/Device
+- Scan QR code with Expo Go app, or
+- Press 'a' for Android, 'i' for iOS
 
 ---
 
@@ -76,28 +50,316 @@ import { getBuildings } from "../services/buildingService";
 const buildings = await getBuildings();
 ```
 
-### Add Building
+### Get Specific Building
 ```typescript
-import { addBuilding } from "../services/buildingService";
+import { getBuilding } from "../services/buildingService";
 
-const id = await addBuilding({
-  name: "Library",
-  description: "Main Library",
-  latitude: -6.88610,
-  longitude: 39.15610,
-  category: "Library"
-});
+const building = await getBuilding(1);
 ```
 
-### Login Admin
+### Search Buildings
 ```typescript
-import { adminLogin } from "../services/authService";
+import { searchBuildings } from "../services/buildingService";
 
-const user = await adminLogin("admin@example.com", "password");
+const results = await searchBuildings("Library");
 ```
 
 ### Get Campus Boundary
 ```typescript
+import { getCampusBoundary } from "../services/boundaryService";
+
+const boundary = await getCampusBoundary();
+// boundary.coordinates is an array of {latitude, longitude}
+```
+
+### Get Path Between Buildings
+```typescript
+import { getPathBetweenBuildings } from "../services/pathService";
+
+const path = await getPathBetweenBuildings("building1", "building2");
+// path is an array of {latitude, longitude} waypoints
+```
+
+### Get All Pedestrian Paths
+```typescript
+import { getAllPedestrianPaths } from "../services/pathService";
+
+const paths = await getAllPedestrianPaths();
+```
+
+---
+
+## 📁 Project Structure
+
+```
+src/
+├── services/
+│   ├── buildingService.ts
+│   ├── boundaryService.ts
+│   └── pathService.ts
+├── admin/
+│   ├── AdminLogin.tsx
+│   ├── ManageBuildings.tsx
+│   ├── AddBuilding.tsx
+│   └── EditBuilding.tsx
+├── app/
+│   └── home.tsx
+└── data/
+    └── campusLocations.ts
+```
+
+---
+
+## 🔑 Data Interfaces
+
+### Building
+```typescript
+interface Building {
+  id: number;
+  name: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+}
+```
+
+### Coordinate
+```typescript
+interface Coordinate {
+  latitude: number;
+  longitude: number;
+}
+```
+
+### Campus Boundary
+```typescript
+interface CampusBoundary {
+  coordinates: Coordinate[];
+}
+```
+
+### Pedestrian Path
+```typescript
+interface PedestrianPath {
+  from: string;
+  to: string;
+  coordinates: Coordinate[];
+}
+```
+
+---
+
+## 🗺️ Using Data in Maps
+
+### Display Buildings
+```typescript
+const buildings = await getBuildings();
+
+buildings.forEach(building => {
+  addMarkerToMap({
+    latitude: building.latitude,
+    longitude: building.longitude,
+    title: building.name,
+  });
+});
+```
+
+### Display Campus Boundary
+```typescript
+const boundary = await getCampusBoundary();
+
+addPolygonToMap({
+  coordinates: boundary.coordinates,
+  fillColor: "rgba(0, 0, 255, 0.2)",
+  strokeColor: "blue",
+});
+```
+
+### Display Route
+```typescript
+const path = await getPathBetweenBuildings("id1", "id2");
+
+addPolylineToMap({
+  coordinates: path,
+  color: "green",
+  width: 2,
+});
+```
+
+---
+
+## 🛠️ Common Tasks
+
+### Add a Building
+1. Update `src/data/campusLocations.ts`
+2. Add to `CAMPUS_BUILDINGS` array
+3. Restart app
+
+### Add a Pedestrian Path
+1. Update `src/data/campusLocations.ts`
+2. Add to `PEDESTRIAN_PATHS` object
+3. Use key format: "buildingId1-buildingId2"
+
+### Update Campus Boundary
+1. Update `src/data/campusLocations.ts`
+2. Modify `CAMPUS_BOUNDARY` array
+3. Ensure coordinates are valid
+
+### Debug Data
+```typescript
+import { getBuildings, getCampusBoundary, getAllPedestrianPaths } from "../services";
+
+const buildings = await getBuildings();
+const boundary = await getCampusBoundary();
+const paths = await getAllPedestrianPaths();
+
+console.log("Buildings:", buildings);
+console.log("Boundary:", boundary);
+console.log("Paths:", paths);
+```
+
+---
+
+## ⚙️ Configuration
+
+### Update Map Center
+Edit `src/app/home.tsx`:
+```typescript
+const DEFAULT_REGION = {
+  latitude: -6.8866,    // Change this
+  longitude: 39.1561,   // Change this
+  latitudeDelta: 0.05,
+  longitudeDelta: 0.05,
+};
+```
+
+### Change App Colors
+Edit `src/constants/theme.ts`:
+```typescript
+export const colors = {
+  primary: "#2A9D8F",
+  secondary: "#E76F51",
+  // ... more colors
+};
+```
+
+---
+
+## 📊 Types Used
+
+| Type | Source | Purpose |
+|------|--------|---------|
+| `Building` | buildingService | Building data structure |
+| `Coordinate` | boundaryService | GPS coordinates |
+| `CampusBoundary` | boundaryService | Campus boundary polygon |
+| `PedestrianPath` | pathService | Route between buildings |
+
+---
+
+## 🐛 Common Errors & Fixes
+
+### "Cannot find module"
+```
+✗ Check import paths are correct
+✗ Check file names match exactly
+✗ Make sure file exists in src/
+```
+
+### "Buildings is undefined"
+```
+✗ Verify buildingService.ts exports getBuildings
+✗ Check src/data/campusLocations.ts has CAMPUS_BUILDINGS
+✗ Make sure data is properly formatted
+```
+
+### "Map won't display"
+```
+✗ Check latitude/longitude are valid
+✗ Verify map is initialized in home.tsx
+✗ Check location permissions on device
+```
+
+### "Routes not showing"
+```
+✗ Verify pedestrian paths exist in data
+✗ Check building IDs match exactly
+✗ Ensure path coordinates are valid
+```
+
+---
+
+## 📚 File Locations
+
+| Item | Location |
+|------|----------|
+| Building data | `src/data/campusLocations.ts` |
+| Building service | `src/services/buildingService.ts` |
+| Boundary service | `src/services/boundaryService.ts` |
+| Path service | `src/services/pathService.ts` |
+| Main map | `src/app/home.tsx` |
+| Admin login | `src/admin/AdminLogin.tsx` |
+| Theme colors | `src/constants/theme.ts` |
+
+---
+
+## 🚀 Useful Commands
+
+```bash
+# Start development server
+npx expo start
+
+# Clear Expo cache
+npx expo start --clear
+
+# Run on Android
+npx expo start --android
+
+# Run on iOS
+npx expo start --ios
+
+# Run on web
+npx expo start --web
+
+# Check TypeScript errors
+npx tsc --noEmit
+
+# Lint code
+npm run lint
+```
+
+---
+
+## 🎓 Tips & Tricks
+
+1. **Hot Reload** - Save file and changes appear instantly
+2. **Debugging** - Open browser DevTools to see console logs
+3. **Testing** - Always test on physical device before deploying
+4. **Data** - Keep data in JSON format for easy modification
+5. **Performance** - Minimize re-renders of heavy components
+
+---
+
+## 📞 Getting Help
+
+- Check **README.md** for project overview
+- Review **ROUTER_CONFIGURATION.md** for routing setup
+- See **SAMPLE_DATA.md** for data examples
+- Check console logs for errors
+
+---
+
+## ✅ Before Deploying
+
+- [ ] All features working locally
+- [ ] No console errors
+- [ ] Tested on physical device
+- [ ] Data is correct and complete
+- [ ] Performance is acceptable
+- [ ] Type safety verified with TypeScript
+
+---
+
+**Last Updated**: 2026-07-04
 import { getCampusBoundary } from "../services/boundaryService";
 
 const boundary = await getCampusBoundary();

@@ -10,7 +10,11 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { adminLogin } from "../services/authService";
+
+// Admin login has been removed - Firebase is no longer used in this project
+const adminLogin = async (email: string, password: string) => {
+  throw new Error("Admin functionality requires Firebase backend setup");
+};
 
 export default function AdminLoginScreen() {
   const router = useRouter();

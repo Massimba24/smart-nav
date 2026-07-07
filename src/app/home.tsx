@@ -1,83 +1,45 @@
 import { useEffect, useState } from "react";
 
 import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from "react-native";
 
 import * as Location from "expo-location";
 import MapView, {
-  Marker,
-  Polygon,
-  Polyline,
+    Marker,
+    Polygon,
+    Polyline,
 } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CampusBoundary, getCampusBoundary } from "../services/boundaryService";
-import { Building, getBuildings } from "../services/buildingService";
 
-// Default campus region (fallback if not found in Firestore)
-const DEFAULT_CAMPUS_REGION = {
-  latitude: -6.88648,
-  longitude: 39.15625,
-  latitudeDelta: 0.002,
-  longitudeDelta: 0.002,
-};
+import {
+    CAMPUS_BOUNDARY,
+    CAMPUS_BUILDINGS,
+    CAMPUS_REGION,
+    PEDESTRIAN_PATHS,
+} from "../data/campusLocations";
 
-// Fallback sample buildings (used if Firebase is not configured)
-const FALLBACK_BUILDINGS: Building[] = [
-  {
-    id: "1",
-    name: "Main Library",
-    description: "Central library with study areas",
-    latitude: -6.88648,
-    longitude: 39.15625,
-    category: "Library",
-  },
-  {
-    id: "2",
-    name: "Student Center",
-    description: "Hub for student activities",
-    latitude: -6.88620,
-    longitude: 39.15650,
-    category: "Center",
-  },
-  {
-    id: "3",
-    name: "Science Block",
-    description: "Science laboratories and classrooms",
-    latitude: -6.88670,
-    longitude: 39.15600,
-    category: "Academic",
-  },
-];
-
-// Fallback campus boundary
-const FALLBACK_BOUNDARY: CampusBoundary = {
-  id: "boundary",
-  coordinates: [
-    { latitude: -6.88700, longitude: 39.15550 },
-    { latitude: -6.88700, longitude: 39.15700 },
-    { latitude: -6.88600, longitude: 39.15700 },
-    { latitude: -6.88600, longitude: 39.15550 },
-  ],
-};
+interface Building {
+  id: number;
+  name: string;
+  description: string;
+  latitude: number;
+  longitude: number;
+}
 
 export default function HomeScreen() {
   const [location, setLocation] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedBuilding, setSelectedBuilding] = useState<Building | null>(null);
-  const [buildings, setBuildings] = useState<Building[]>([]);
-  const [campusBoundary, setCampusBoundary] = useState<CampusBoundary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [mapRegion, setMapRegion] = useState(DEFAULT_CAMPUS_REGION);
+  const [routePath, setRoutePath] = useState<any[]>([]);
 
-  const filteredBuildings = buildings.filter((building) =>
+  const filteredBuildings = CAMPUS_BUILDINGS.filter((building) =>
     building.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     building.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -93,52 +55,32 @@ export default function HomeScreen() {
       return;
     }
 
-    // Route is displayed via Polyline on the map
-    Alert.alert("Route Displayed", `Showing route to ${selectedBuilding.name}`);
-  };
+    // Get pedestrian path if available
+    const pathKey = `${selectedBuilding.id}-${selectedBuilding.id}`;
+    const path = PEDESTRIAN_PATHS[pathKey as keyof typeof PEDESTRIAN_PATHS];
 
-  // Load campus data from Firestore
-  useEffect(() => {
-    loadCampusData();
-    getCurrentLocation();
-  }, []);
-
-  const loadCampusData = async () => {
-    try {
-      setLoading(true);
-      
-      // Fetch buildings
-      let buildingsData = FALLBACK_BUILDINGS;
-      try {
-        const fetchedBuildings = await getBuildings();
-        if (fetchedBuildings && fetchedBuildings.length > 0) {
-          buildingsData = fetchedBuildings;
-        }
-      } catch (firebaseError) {
-        console.warn("Firebase not configured or unavailable, using sample data:", firebaseError);
-      }
-      setBuildings(buildingsData);
-
-      // Fetch campus boundary
-      let boundaryData = FALLBACK_BOUNDARY;
-      try {
-        const fetchedBoundary = await getCampusBoundary();
-        if (fetchedBoundary) {
-          boundaryData = fetchedBoundary;
-        }
-      } catch (firebaseError) {
-        console.warn("Could not fetch boundary, using sample data");
-      }
-      setCampusBoundary(boundaryData);
-    } catch (error) {
-      console.error("Error loading campus data:", error);
-      // Use fallback data on error
-      setBuildings(FALLBACK_BUILDINGS);
-      setCampusBoundary(FALLBACK_BOUNDARY);
-    } finally {
-      setLoading(false);
+    if (path) {
+      setRoutePath(path);
+      Alert.alert("Route Found", `Showing pedestrian route to ${selectedBuilding.name}`);
+    } else {
+      // Fallback to direct line
+      setRoutePath([
+        {
+          latitude: location.latitude,
+          longitude: location.longitude,
+        },
+        {
+          latitude: selectedBuilding.latitude,
+          longitude: selectedBuilding.longitude,
+        },
+      ]);
+      Alert.alert("Route Displayed", `Showing direct route to ${selectedBuilding.name}`);
     }
   };
+
+  useEffect(() => {
+    getCurrentLocation();
+  }, []);
 
   const getCurrentLocation = async () => {
     try {
@@ -159,163 +101,164 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {loading ? (
-        <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color="#166534" />
-          <Text style={styles.loadingText}>Loading Campus Data...</Text>
-        </View>
-      ) : (
-        <ScrollView showsVerticalScrollIndicator={false}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View>
-              <Text style={styles.greeting}>Hello,</Text>
-              <Text style={styles.subGreeting}>
-                What would you like to find?
-              </Text>
-            </View>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>Hello,</Text>
+            <Text style={styles.subGreeting}>
+              What would you like to find?
+            </Text>
+          </View>
 
-            <TouchableOpacity style={styles.notificationButton}>
-              <Text style={styles.notificationIcon}>🔔</Text>
+          <TouchableOpacity style={styles.notificationButton}>
+            <Text style={styles.notificationIcon}>🔔</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Search */}
+        <View style={styles.searchContainer}>
+          <TextInput
+            placeholder="Search for buildings, places..."
+            placeholderTextColor="#9CA3AF"
+            style={styles.searchInput}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+
+          <Text style={styles.searchIcon}>🔍</Text>
+        </View>
+
+        {/* Search Results */}
+        {searchQuery.length > 0 && (
+          <View style={styles.searchResultsContainer}>
+            {filteredBuildings.length > 0 ? (
+              filteredBuildings.map((building) => (
+                <TouchableOpacity
+                  key={building.id}
+                  style={[
+                    styles.searchResultItem,
+                    selectedBuilding?.id === building.id && styles.selectedResultItem,
+                  ]}
+                  onPress={() => setSelectedBuilding(building)}
+                >
+                  <View>
+                    <Text style={styles.resultName}>{building.name}</Text>
+                    <Text style={styles.resultDescription}>
+                      {building.description}
+                    </Text>
+                  </View>
+                  {selectedBuilding?.id === building.id && (
+                    <Text style={styles.checkmark}>✓</Text>
+                  )}
+                </TouchableOpacity>
+              ))
+            ) : (
+              <Text style={styles.noResultsText}>
+                No buildings found matching "{searchQuery}"
+              </Text>
+            )}
+          </View>
+        )}
+
+        {/* Directions Button */}
+        {selectedBuilding && (
+          <View style={styles.directionsButtonContainer}>
+            <View style={styles.selectedBuildingInfo}>
+              <Text style={styles.selectedBuildingText}>📍 {selectedBuilding.name}</Text>
+            </View>
+            <TouchableOpacity
+              style={styles.directionsButton}
+              onPress={handleGetDirections}
+            >
+              <Text style={styles.directionsButtonIcon}>🧭</Text>
+              <Text style={styles.directionsButtonText}>Get Directions</Text>
             </TouchableOpacity>
           </View>
+        )}
 
-          {/* Search */}
-          <View style={styles.searchContainer}>
-            <TextInput
-              placeholder="Search for buildings, places..."
-              placeholderTextColor="#9CA3AF"
-              style={styles.searchInput}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
+        {/* Map Preview */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Campus Map</Text>
+        </View>
+
+        <View style={styles.mapCard}>
+          <MapView
+            style={styles.map}
+            mapType="hybrid"
+            showsUserLocation
+            showsMyLocationButton
+            followsUserLocation
+            minZoomLevel={12}
+            maxZoomLevel={30}
+            initialRegion={CAMPUS_REGION}
+          >
+            {/* Campus Boundary Polygon */}
+            <Polygon
+              coordinates={CAMPUS_BOUNDARY}
+              strokeColor="#ddff00"
+              fillColor="rgba(22, 101, 52, 0.2)"
+              strokeWidth={3}
             />
 
-            <Text style={styles.searchIcon}>🔍</Text>
-          </View>
+            {/* Route Polyline */}
+            {selectedBuilding && location && routePath.length > 0 && (
+              <Polyline
+                coordinates={routePath}
+                strokeColor="#FF6B00"
+                strokeWidth={6}
+                lineDashPattern={[5, 5]}
+              />
+            )}
 
-          {/* Search Results */}
-          {searchQuery.length > 0 && (
-            <View style={styles.searchResultsContainer}>
-              {filteredBuildings.length > 0 ? (
-                filteredBuildings.map((building) => (
-                  <TouchableOpacity
-                    key={building.id}
-                    style={[
-                      styles.searchResultItem,
-                      selectedBuilding?.id === building.id && styles.selectedResultItem,
-                    ]}
-                    onPress={() => setSelectedBuilding(building)}
-                  >
-                    <View>
-                      <Text style={styles.resultName}>{building.name}</Text>
-                      <Text style={styles.resultDescription}>
-                        {building.description}
-                      </Text>
-                    </View>
-                    {selectedBuilding?.id === building.id && (
-                      <Text style={styles.checkmark}>✓</Text>
-                    )}
-                  </TouchableOpacity>
-                ))
-              ) : (
-                <Text style={styles.noResultsText}>
-                  No buildings found matching "{searchQuery}"
-                </Text>
-              )}
-            </View>
-          )}
-
-          {/* Directions Button */}
-          {selectedBuilding && (
-            <View style={styles.directionsButtonContainer}>
-              <View style={styles.selectedBuildingInfo}>
-                <Text style={styles.selectedBuildingText}>📍 {selectedBuilding.name}</Text>
-              </View>
-              <TouchableOpacity
-                style={styles.directionsButton}
-                onPress={handleGetDirections}
-              >
-                <Text style={styles.directionsButtonIcon}>🧭</Text>
-                <Text style={styles.directionsButtonText}>Get Directions</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Map Preview */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Campus Map</Text>
-          </View>
-
-          <View style={styles.mapCard}>
-            <MapView
-              style={styles.map}
-              mapType="hybrid"
-              showsUserLocation
-              showsMyLocationButton
-              followsUserLocation
-              minZoomLevel={12}
-              maxZoomLevel={30}
-              initialRegion={mapRegion}
-            >
-              {/* Campus Boundary Polygon */}
-              {campusBoundary && campusBoundary.coordinates && (
-                <Polygon
-                  coordinates={campusBoundary.coordinates}
-                  strokeColor="#ddff00"
-                  fillColor="rgba(22, 101, 52, 0.2)"
-                  strokeWidth={3}
-                />
-              )}
-
-              {/* Route Polyline */}
-              {selectedBuilding && location && (
-                <Polyline
-                  coordinates={[
-                    {
-                      latitude: location.latitude,
-                      longitude: location.longitude,
-                    },
-                    {
-                      latitude: selectedBuilding.latitude,
-                      longitude: selectedBuilding.longitude,
-                    },
-                  ]}
-                  strokeColor="#FF6B00"
-                  strokeWidth={6}
-                  lineDashPattern={[5, 5]}
-                />
-              )}
-
-              {/* User Current Location */}
-              {location && (
-                <Marker
-                  coordinate={{
+            {/* Simple Direct Route (if no pedestrian path) */}
+            {selectedBuilding && location && routePath.length === 0 && (
+              <Polyline
+                coordinates={[
+                  {
                     latitude: location.latitude,
                     longitude: location.longitude,
-                  }}
-                  title="You are here"
-                  description="Current Location"
-                  pinColor="blue"
-                />
-              )}
+                  },
+                  {
+                    latitude: selectedBuilding.latitude,
+                    longitude: selectedBuilding.longitude,
+                  },
+                ]}
+                strokeColor="#FF6B00"
+                strokeWidth={6}
+                lineDashPattern={[5, 5]}
+              />
+            )}
 
-              {/* Campus Buildings */}
-              {(searchQuery.length > 0 ? filteredBuildings : buildings).map((building) => (
-                <Marker
-                  key={building.id}
-                  coordinate={{
-                    latitude: building.latitude,
-                    longitude: building.longitude,
-                  }}
-                  title={building.name}
-                  description={building.description}
-                  pinColor={selectedBuilding?.id === building.id ? "red" : "green"}
-                />
-              ))}
-            </MapView>
-          </View>
-        </ScrollView>
-      )}
+            {/* User Current Location */}
+            {location && (
+              <Marker
+                coordinate={{
+                  latitude: location.latitude,
+                  longitude: location.longitude,
+                }}
+                title="You are here"
+                description="Current Location"
+                pinColor="blue"
+              />
+            )}
+
+            {/* Campus Buildings */}
+            {(searchQuery.length > 0 ? filteredBuildings : CAMPUS_BUILDINGS).map((building) => (
+              <Marker
+                key={building.id}
+                coordinate={{
+                  latitude: building.latitude,
+                  longitude: building.longitude,
+                }}
+                title={building.name}
+                description={building.description}
+                pinColor={selectedBuilding?.id === building.id ? "red" : "green"}
+              />
+            ))}
+          </MapView>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -439,12 +382,12 @@ const styles = StyleSheet.create({
     color: "#374151",
   },
 
-mapCard: {
-  marginHorizontal: 20,
-  borderRadius: 25,
-  overflow: "hidden",
-  height: 500,
-},
+  mapCard: {
+    marginHorizontal: 20,
+    borderRadius: 25,
+    overflow: "hidden",
+    height: 500,
+  },
 
   map: {
     flex: 1,

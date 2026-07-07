@@ -1,6 +1,6 @@
 export const CAMPUS_REGION = {
-  latitude:  -6.88648,
-  longitude:  39.15625,
+  latitude: -6.88648,
+  longitude: 39.15625,
   latitudeDelta: 0.002,
   longitudeDelta: 0.002,
 };
@@ -18,8 +18,8 @@ export const CAMPUS_BUILDINGS = [
     id: 2,
     name: "Administration Block",
     description: "Admin Offices",
-    latitude: -6.886451117760613,  
-    longitude: 39.15495562851689 ,
+    latitude: -6.886451117760613,
+    longitude: 39.15495562851689,
   },
 
   {
@@ -51,50 +51,47 @@ export const CAMPUS_BOUNDARY = [
   },
 
   {
-    latitude: -6.886625, 
-    longitude:39.158524,
+    latitude: -6.886625,
+    longitude: 39.158524,
   },
 
   {
-    latitude: -6.888585, 
+    latitude: -6.888585,
     longitude: 39.160568,
   },
 
   {
     latitude: -6.889703,
-    longitude: 39.160434
-
-
+    longitude: 39.160434,
   },
 
   {
-    latitude: -6.891482, 
-    longitude: 39.159565
-
+    latitude: -6.891482,
+    longitude: 39.159565,
   },
 
   {
     latitude: -6.891604,
-    longitude: 39.159007
+    longitude: 39.159007,
   },
 
   {
-    latitude: -6.889709, 
-    longitude: 39.155458
+    latitude: -6.889709,
+    longitude: 39.155458,
   },
 
   {
-    latitude: -6.887518, 
-    longitude: 39.153656
+    latitude: -6.887518,
+    longitude: 39.153656,
   },
 
   {
-    latitude: -6.886588, 
-    longitude: 39.154771
+    latitude: -6.886588,
+    longitude: 39.154771,
   },
 
   {
-     latitude: -6.886071,
+    latitude: -6.886071,
     longitude: 39.154989,
   },
 ];

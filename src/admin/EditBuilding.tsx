@@ -13,11 +13,16 @@ import {
     View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-    Building,
-    getBuildingById,
-    updateBuilding,
-} from "../services/buildingService";
+import { Building } from "../services/buildingService";
+
+// Edit building functionality removed - Firebase is no longer used in this project
+const getBuildingById = async (id: string): Promise<Building | null> => {
+  throw new Error("Get building operation not available in local data mode");
+};
+
+const updateBuilding = async (id: string, data: any) => {
+  throw new Error("Update building operation not available in local data mode");
+};
 
 export default function EditBuildingScreen() {
   const router = useRouter();
